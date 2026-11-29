@@ -22,7 +22,7 @@ If you like this project and find it useful, please consider giving it a star on
 
 <a href="https://www.buymeacoffee.com/luligugithub"><img src="https://matterbridge.io/assets/bmc-button.svg" alt="Buy me a coffee" width="120"></a>
 
-## [1.1.10] - Dev branch
+## [1.1.10] - 2026-11-29
 
 ### Changed
 
