@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 
-import crossSpawn from 'cross-spawn';
+import { spawn } from 'cross-spawn';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { BuildOptions } from '../src/build.js';
@@ -20,17 +20,17 @@ import { ExitError } from '../src/spawn.js';
 
 vi.mock('cross-spawn', async (importOriginal) => {
   const actual = await importOriginal<{
-    default: typeof import('cross-spawn');
+    spawn: typeof import('cross-spawn').spawn;
   }>();
-  return { default: vi.fn(actual.default) };
+  return { spawn: vi.fn(actual.spawn) };
 });
 
-const mockCrossSpawn = vi.mocked(crossSpawn);
+const mockCrossSpawn = vi.mocked(spawn);
 
-function makeChild(exitCode: number | null): ReturnType<typeof crossSpawn> {
+function makeChild(exitCode: number | null): ReturnType<typeof spawn> {
   const child = new EventEmitter();
   setImmediate(() => child.emit('exit', exitCode));
-  return child as ReturnType<typeof crossSpawn>;
+  return child as ReturnType<typeof spawn>;
 }
 
 function makeOpts(overrides?: Partial<BuildOptions>): BuildOptions {
@@ -105,7 +105,7 @@ describe('build', () => {
       const child = new EventEmitter();
       mockCrossSpawn.mockImplementationOnce(() => {
         setImmediate(() => child.emit('error', new Error('spawn error')));
-        return child as ReturnType<typeof crossSpawn>;
+        return child as ReturnType<typeof spawn>;
       });
       const opts = makeOpts({ dryRun: false });
       await expect(runBin('tsc', [], opts)).rejects.toThrow('spawn error');

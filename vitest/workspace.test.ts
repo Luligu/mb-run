@@ -22,7 +22,7 @@ vi.mock('node:child_process', () => ({
 }));
 
 vi.mock('cross-spawn', () => ({
-  default: vi.fn(),
+  spawn: vi.fn(),
 }));
 
 vi.mock('../src/self.js', () => ({ checkLatestVersion: vi.fn() }));
@@ -47,7 +47,7 @@ vi.mock('../src/clean.js', async (importOriginal) => {
 });
 
 const { spawn, execFileSync } = await import('node:child_process');
-const { default: crossSpawn } = await import('cross-spawn');
+const { spawn: crossSpawn } = await import('cross-spawn');
 const { readFile, readdir } = await import('node:fs/promises');
 const { fileExists } = await import('../src/clean.js');
 

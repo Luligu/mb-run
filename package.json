@@ -131,15 +131,14 @@
   },
   "dependencies": {
     "@typescript/typescript6": "6.0.2",
-    "cross-spawn": "7.0.6",
+    "cross-spawn": "8.0.0",
     "esbuild": "0.28.2",
     "javascript-obfuscator": "5.11.0",
     "npm-check-updates": "23.1.1",
-    "rollup": "4.68.9",
+    "rollup": "4.69.0",
     "rollup-plugin-dts": "6.5.1"
   },
   "devDependencies": {
-    "@types/cross-spawn": "6.0.6",
     "@types/node": "26.6.11",
     "@typescript/native": "npm:typescript@7.0.2",
     "@vitest/coverage-v8": "5.1.2",

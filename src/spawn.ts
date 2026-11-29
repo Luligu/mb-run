@@ -23,7 +23,7 @@
 
 import process from 'node:process';
 
-import spawn from 'cross-spawn';
+import { spawn } from 'cross-spawn';
 
 import { logCommand } from './logger.js';
 

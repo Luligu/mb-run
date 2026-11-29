@@ -106,14 +106,14 @@ export async function linkInstalledPackages(rootDir: string, packageNames: strin
 
 /**
  * Installs the toolchain a real project has in node_modules: TypeScript 7, the Node.js and
- * cross-spawn types, the cross-spawn runtime dependency with its hoisted transitive dependency
+ * the cross-spawn runtime dependency with its hoisted transitive dependency
  * path-key, and the oxfmt formatter with its bin shim.
  *
  * @param {string} rootDir Fixture root directory.
  * @returns {Promise<void>} Resolves when the toolchain is linked.
  */
 async function installToolchain(rootDir: string): Promise<void> {
-  await linkInstalledPackages(rootDir, ['typescript', '@types/node', '@types/cross-spawn', 'cross-spawn', 'path-key', 'oxfmt']);
+  await linkInstalledPackages(rootDir, ['typescript', '@types/node', 'cross-spawn', 'path-key', 'oxfmt']);
   const binDir = path.join(rootDir, 'node_modules', '.bin');
   await mkdir(binDir, { recursive: true });
   // Reuse npm's own shims: on Windows the .cmd shim resolves oxfmt relative to itself.
@@ -261,7 +261,7 @@ export function pathVariableName(): string {
  * @param {string} binName Name printed by the CLI.
  * @returns {string} The module source.
  */
-const cliSource = (greeterImport: string, binName: string): string => `import spawn from 'cross-spawn';
+const cliSource = (greeterImport: string, binName: string): string => `import { spawnSync } from 'cross-spawn';
 
 import { Greeter } from '${greeterImport}';
 
@@ -271,7 +271,7 @@ import { Greeter } from '${greeterImport}';
  * @returns {string} The printed output.
  */
 export function runCli(): string {
-  const result = spawn.sync(process.execPath, ['--version'], { encoding: 'utf8' });
+  const result = spawnSync(process.execPath, ['--version'], { encoding: 'utf8' });
   const output = \`\${new Greeter('${binName}').greet({ name: 'cli', excited: true })} node \${result.stdout.trim()}\`;
   console.log(output);
   return output;
@@ -302,8 +302,8 @@ export async function createSinglePackageFixture(rootDir: string): Promise<void>
       files: ['bin', 'dist', 'npm-shrinkwrap.json'],
       automator: { library: true },
       scripts: { build: 'tsc --project tsconfig.build.json' },
-      dependencies: { 'cross-spawn': '7.0.6' },
-      devDependencies: { '@types/cross-spawn': '6.0.6', '@types/node': '26.6.5', 'oxfmt': '0.73.0', 'typescript': '7.0.2' },
+      dependencies: { 'cross-spawn': '8.0.0' },
+      devDependencies: { '@types/node': '26.6.5', 'oxfmt': '0.73.0', 'typescript': '7.0.2' },
     }),
     'tsconfig.base.json': json(tsconfigBase),
     'tsconfig.json': json({ extends: './tsconfig.base.json', compilerOptions: { noEmit: true }, include: ['src/**/*.ts'] }),
@@ -385,7 +385,7 @@ export async function createMonorepoFixture(rootDir: string): Promise<void> {
       automator: { library: true },
       scripts: { build: 'tsc --build tsconfig.build.json' },
       dependencies: { '@fixture/core': '1.0.0', '@fixture/utils': '1.0.0' },
-      devDependencies: { '@types/cross-spawn': '6.0.6', '@types/node': '26.6.5', 'oxfmt': '0.73.0', 'typescript': '7.0.2' },
+      devDependencies: { '@types/node': '26.6.5', 'oxfmt': '0.73.0', 'typescript': '7.0.2' },
     }),
     'tsconfig.base.json': json(tsconfigBase),
     'tsconfig.json': json({ extends: './tsconfig.base.json', compilerOptions: { noEmit: true }, include: ['src/**/*.ts', 'packages/*/src/**/*.ts'] }),
@@ -445,7 +445,7 @@ export async function createMonorepoFixture(rootDir: string): Promise<void> {
         './cli': { types: './dist/cli.d.ts', import: './dist/cli.js' },
         './devices': { types: './dist/devices.d.ts', import: './dist/devices.js' },
       },
-      dependencies: { '@fixture/utils': '1.0.0', 'cross-spawn': '7.0.6' },
+      dependencies: { '@fixture/utils': '1.0.0', 'cross-spawn': '8.0.0' },
     }),
     'packages/core/tsconfig.build.json': json(workspaceTsconfig(['../utils/tsconfig.build.json'])),
     'packages/core/tsconfig.build.production.json': json(workspaceProductionTsconfig(['../utils/tsconfig.build.production.json'])),

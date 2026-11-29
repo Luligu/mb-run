@@ -187,7 +187,7 @@ describe('pack (real tools, realistic fixtures)', () => {
       const packedPackage = await readJson(path.join(packageDir, 'package.json'));
       expect(packedPackage['devDependencies']).toBeUndefined();
       expect(packedPackage['scripts']).toBeUndefined();
-      expect(packedPackage['dependencies']).toEqual({ 'cross-spawn': '7.0.6' });
+      expect(packedPackage['dependencies']).toEqual({ 'cross-spawn': '8.0.0' });
       expect(packedPackage['types']).toBe('dist/module.d.ts');
       expect(packedPackage['bin']).toEqual({ [SINGLE_NAME]: 'dist/bin/cli.js' });
 
@@ -232,7 +232,7 @@ describe('pack (real tools, realistic fixtures)', () => {
       expect(packedPackage['scripts']).toBeUndefined();
       expect(packedPackage['workspaces']).toBeUndefined();
       // Workspace packages are inlined; their runtime dependencies are hoisted to the root.
-      expect(packedPackage['dependencies']).toEqual({ 'cross-spawn': '7.0.6' });
+      expect(packedPackage['dependencies']).toEqual({ 'cross-spawn': '8.0.0' });
       expect(packedPackage['types']).toBe('dist/export.d.ts');
       expect(packedPackage['bin']).toEqual({ [MONOREPO_NAME]: 'dist/bin/cli.js' });
 

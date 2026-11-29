@@ -6,7 +6,7 @@
 
 import { EventEmitter } from 'node:events';
 
-import crossSpawn from 'cross-spawn';
+import { spawn } from 'cross-spawn';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { initLogger } from '../src/logger.js';
@@ -14,12 +14,12 @@ import { ExitError, runCommand } from '../src/spawn.js';
 
 vi.mock('cross-spawn', async (importOriginal) => {
   const actual = await importOriginal<{
-    default: typeof import('cross-spawn');
+    spawn: typeof import('cross-spawn').spawn;
   }>();
-  return { default: vi.fn(actual.default) };
+  return { spawn: vi.fn(actual.spawn) };
 });
 
-const mockCrossSpawn = vi.mocked(crossSpawn);
+const mockCrossSpawn = vi.mocked(spawn);
 
 let lines: string[] = [];
 
@@ -91,7 +91,7 @@ describe('spawn', () => {
       const child = new EventEmitter();
       mockCrossSpawn.mockImplementationOnce(() => {
         setImmediate(() => child.emit('exit', null));
-        return child as ReturnType<typeof crossSpawn>;
+        return child as ReturnType<typeof spawn>;
       });
       await expect(runCommand('nonexistent', [])).rejects.toMatchObject({
         code: 1,
