@@ -24,6 +24,12 @@ If you like this project and find it useful, please consider giving it a star on
 
 ## [1.1.10] - Dev branch
 
+### Changed
+
+- [template]: Add the `Update badges` workflow (`.github/workflows/badges.yml`) to the plugin and non-plugin templates, skipped instead of failing when the `GIST_ID` variable or the `GIST_TOKEN` secret is not set. A package with `private: true` or `automator.skipPublishWorkflow` does not get it, and a private package does not get `scripts/badges.mjs` either.
+- [scripts]: Add `badges.mjs` v.1.0.1 with its tests to the package and the template: write the all time npm downloads of the package to the `npm-<package name>.json` endpoint badge in a gist, the same in every repository.
+- [scripts]: Update `downloads.mjs` to v.2.3.0 in the package and the template: add the total of the last 18 months and the all time total, and rewrite its tests for 100% coverage.
+
 <a href="https://www.buymeacoffee.com/luligugithub"><img src="https://matterbridge.io/assets/bmc-button.svg" alt="Buy me a coffee" width="80"></a>
 
 ## [1.1.9] - 2026-11-28

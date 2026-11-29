@@ -192,6 +192,15 @@ describe('upgrade plugin package', () => {
     expect(vi.mocked(execSync)).toHaveBeenCalledWith('npm link --no-fund --no-audit matterbridge', expect.objectContaining({ cwd: rootDir, stdio: 'inherit' }));
   });
 
+  it('adds the npm downloads badge script and the workflow of the plugin template', async () => {
+    await runUpgrade({ rootDir, isWindows: process.platform === 'win32', dryRun: false, enableJest: false, enableVitest: true });
+
+    expect(await readFile(path.join(rootDir, 'scripts/badges.mjs'), 'utf8')).toBe(await readFile(new URL('../template/scripts/badges.mjs', import.meta.url), 'utf8'));
+    expect(await readFile(path.join(rootDir, '.github/workflows/badges.yml'), 'utf8')).toBe(
+      await readFile(new URL('../template/.github-plugin/workflows/badges.yml', import.meta.url), 'utf8'),
+    );
+  });
+
   describe('apps/frontend/node_modules dev container volume', () => {
     const frontendMount = 'target=${containerWorkspaceFolder}/apps/frontend/node_modules,type=volume';
 

@@ -356,6 +356,8 @@ export async function runPackageJsonUpgrade(
     if (useMatterbridgeRules && automator?.chip !== true) unlinkSafe(path.join(dstDir, '.github', 'workflows', 'chip-tests.yml'));
     // The whole .github directory is copied, so a repository that never publishes to npm removes the workflow afterwards
     if (automator?.skipPublishWorkflow === true) unlinkSafe(path.join(dstDir, '.github', 'workflows', 'publish.yml'));
+    // A package that is never published has no npm downloads to put in the badge
+    if (automator?.skipPublishWorkflow === true || pkgJson.private === true) unlinkSafe(path.join(dstDir, '.github', 'workflows', 'badges.yml'));
   }
 
   // Copy .vscode
@@ -395,7 +397,10 @@ export async function runPackageJsonUpgrade(
     unlinkSafe(path.join(dstDir, 'scripts', 'esbuild.mjs'));
     unlinkSafe(path.join(dstDir, 'scripts', 'run-chip-tests.mjs'));
     if (!opts.useBun) unlinkSafe(path.join(dstDir, 'scripts', 'bun-bundle.mjs'));
-    if (pkgJson.private === true) unlinkSafe(path.join(dstDir, 'scripts', 'downloads.mjs'));
+    if (pkgJson.private === true) {
+      unlinkSafe(path.join(dstDir, 'scripts', 'downloads.mjs'));
+      unlinkSafe(path.join(dstDir, 'scripts', 'badges.mjs'));
+    }
     if (!isPlugin) unlinkSafe(path.join(dstDir, 'scripts', 'run-chip-test.mjs'));
     if (isPlugin && automator?.chip !== true) unlinkSafe(path.join(dstDir, 'scripts', 'run-chip-test.mjs'));
     unlinkSafe(path.join(dstDir, 'scripts', 'run-automator.mjs'));

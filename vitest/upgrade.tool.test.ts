@@ -277,9 +277,34 @@ describe('upgrade tool package', () => {
     await runUpgrade({ rootDir, isWindows: process.platform === 'win32', dryRun: false, enableJest: false, enableVitest: true });
 
     expect(existsSync(path.join(rootDir, '.github/workflows/publish.yml'))).toBe(false);
+    // A package that is never published has no npm downloads badge either
+    expect(existsSync(path.join(rootDir, '.github/workflows/badges.yml'))).toBe(false);
+    expect(existsSync(path.join(rootDir, 'scripts/badges.mjs'))).toBe(true);
     // The rest of .github still lands
     expect(existsSync(path.join(rootDir, '.github/workflows/build.yml'))).toBe(true);
     expect(existsSync(path.join(rootDir, '.github/workflows/codeql.yml'))).toBe(true);
+  });
+
+  it('adds the npm downloads badge script and workflow', async () => {
+    await runUpgrade({ rootDir, isWindows: process.platform === 'win32', dryRun: false, enableJest: false, enableVitest: true });
+
+    expect(await readFile(path.join(rootDir, 'scripts/badges.mjs'), 'utf8')).toBe(await readFile(new URL('../template/scripts/badges.mjs', import.meta.url), 'utf8'));
+    expect(await readFile(path.join(rootDir, '.github/workflows/badges.yml'), 'utf8')).toBe(
+      await readFile(new URL('../template/.github/workflows/badges.yml', import.meta.url), 'utf8'),
+    );
+  });
+
+  it('removes the npm downloads badge script and workflow from a private package', async () => {
+    const pkgPath = path.join(rootDir, 'package.json');
+    const pkg = JSON.parse(await readFile(pkgPath, 'utf8')) as Record<string, unknown>;
+    await writeFile(pkgPath, JSON.stringify({ ...pkg, private: true }, null, 2), 'utf8');
+
+    await runUpgrade({ rootDir, isWindows: process.platform === 'win32', dryRun: false, enableJest: false, enableVitest: true });
+
+    expect(existsSync(path.join(rootDir, 'scripts/badges.mjs'))).toBe(false);
+    expect(existsSync(path.join(rootDir, 'scripts/downloads.mjs'))).toBe(false);
+    expect(existsSync(path.join(rootDir, '.github/workflows/badges.yml'))).toBe(false);
+    expect(existsSync(path.join(rootDir, '.github/workflows/build.yml'))).toBe(true);
   });
 
   it('removes the template scripts/esbuild.mjs even when bundling is enabled, since mb-run --esbuild supersedes it', async () => {
