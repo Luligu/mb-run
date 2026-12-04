@@ -24,6 +24,16 @@ If you like this project and find it useful, please consider giving it a star on
 
 ## [1.1.11] - Dev branch
 
+### Added
+
+- [template]: Add the `chip-tool` skill to the plugin template (`.agents-plugin`, `.claude-plugin` and `.github-plugin`), v.1.0.0.
+
+### Changed
+
+- [agents]: Update `AGENTS.plugin.md` to v.1.0.14.
+- [config]: Update `.agents-plugin/README.md` to v.1.0.7.
+- [config]: Update `SHARED-AGENTS-PLUGIN.md` to v.1.0.1.
+
 <a href="https://www.buymeacoffee.com/luligugithub"><img src="https://matterbridge.io/assets/bmc-button.svg" alt="Buy me a coffee" width="80"></a>
 
 ## [1.1.10] - 2026-11-29
