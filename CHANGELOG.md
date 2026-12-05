@@ -27,6 +27,7 @@ If you like this project and find it useful, please consider giving it a star on
 ### Added
 
 - [template]: Add the `chip-tool` skill to the plugin template (`.agents-plugin`, `.claude-plugin` and `.github-plugin`), v.1.0.0.
+- [template]: Add the `chip-tool` preflight script (`scripts/preflight.mjs`), which returns the status `NO_CHIP_TOOL`, `NOT_RUNNING`, `RUNNING` or `READY` with settings, plugins and devices as JSON.
 
 ### Changed
 
