@@ -27,13 +27,14 @@ If you like this project and find it useful, please consider giving it a star on
 ### Added
 
 - [template]: Add the `chip-tool` skill to the plugin template (`.agents-plugin`, `.claude-plugin` and `.github-plugin`), v.1.0.0.
-- [template]: Add the `chip-tool` preflight script (`scripts/preflight.mjs`), which returns the status `NO_CHIP_TOOL`, `NOT_RUNNING`, `RUNNING` or `READY` with settings, plugins and devices as JSON.
+- [template]: Add the `chip-tool` preflight script (`scripts/preflight.mjs`), which returns the status `NO_CHIP_TOOL`, `NOT_RUNNING`, `RUNNING` or `READY` with settings, plugins, devices and the full `/api/matter` response (pairing codes included) as JSON.
 
 ### Changed
 
 - [agents]: Update `AGENTS.plugin.md` to v.1.0.14.
 - [config]: Update `.agents-plugin/README.md` to v.1.0.7.
 - [config]: Update `SHARED-AGENTS-PLUGIN.md` to v.1.0.1.
+- [template]: Sync the non-plugin Copilot agents with the plugin ones: `matterbridge-orchestrator.agent.md` v.1.0.1 (`gpt-6.2-sol`) and `matterbridge-no-delegate.agent.md` v.1.0.0.
 
 <a href="https://www.buymeacoffee.com/luligugithub"><img src="https://matterbridge.io/assets/bmc-button.svg" alt="Buy me a coffee" width="80"></a>
 
