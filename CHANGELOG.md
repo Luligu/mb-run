@@ -28,6 +28,7 @@ If you like this project and find it useful, please consider giving it a star on
 
 - [template]: Add the `chip-tool` skill to the plugin template (`.agents-plugin`, `.claude-plugin` and `.github-plugin`), v.1.0.0.
 - [template]: Add the `chip-tool` preflight script (`scripts/preflight.mjs`), which returns the status `NO_CHIP_TOOL`, `NOT_RUNNING`, `RUNNING` or `READY` with settings, plugins, devices and the full `/api/matter` response (pairing codes included) as JSON.
+- [template]: Document project instructions and permissions for Bionic, LM Studio and Ollama chats and for integrated coding agents in `SHARED-AGENTS.md` (v.1.0.1), `SHARED-AGENTS-PLUGIN.md` (v.1.0.2), `.agents/README.md` (v.1.0.7) and `.agents-plugin/README.md` (v.1.0.8).
 
 ### Changed
 
