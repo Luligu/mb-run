@@ -1,6 +1,6 @@
 /**
  * run-chip-test.mjs
- * Version: 1.5.0
+ * Version: 1.6.0
  *
  * Manage the `luligu/matterbridge:chip-test` docker container and run the Matter CHIP test suite defined
  * in chipTests.json, logging full results to chipTests.log and just the pass/fail summary to
@@ -69,6 +69,8 @@
  *                          storage and pair both fabrics again before this test — see below. true pairs with
  *                          the top-level "pairs" codes (the image's fixed one when empty), a string with that
  *                          manual pairing code.
+ *   "factoryResetBefore"   (optional) Delete the chip-tool and Python controller storage and the node storage, then
+ *                          restart the node, before this test — see below. --native only.
  *
  * Usage:
  *   bun scripts/run-chip-test.mjs --start          Create and start the chip-test container, then pair with "pairs".
@@ -105,16 +107,27 @@
  * succeeds: chip-tool's "alpha" re-pairs first with the fixed factory code (only valid from a fully
  * decommissioned, 0-fabric device), then alpha opens a fresh Enhanced Commissioning window whose one-time
  * manual code (parsed from chip-tool's own output) commissions the Python fabric. Order within a single test
- * entry is resetControllerBefore → unpairBefore → pairBefore → revokeWindowBefore → (test runs) → unpairAfter → pairAfter.
+ * entry is factoryResetBefore → resetControllerBefore → unpairBefore → pairBefore → revokeWindowBefore → (test runs) →
+ * unpairAfter → pairAfter.
  *
  * A chipTests.json entry may also set "resetControllerBefore" for the controllers' own residue: every Python test
  * loads the same admin_storage.json, and each fabric a test creates for another administrator (NewFabricAdmin,
  * e.g. TH2 of TC_TIMESYNC_2_13) stays there, so a long run fills the CHIP_CONFIG_MAX_FABRICS (16) slots of the
  * controller's FabricTable and NewController() fails with "CHIP Error 0x0000000B: No memory". It unpairs every
  * fabric of the DUT (as unpairBefore), deletes the chip-tool and Python controller storage (as --start), restarts
- * the DUT, then pairs both fabrics again (as pairBefore). The restart with no fabrics starts the fabric indexes
- * again at 1, so alpha is fabric 1 and the Python fabric 2, as after --start: tests that expect FabricIndex 1
- * (Test_TC_GRPKEY_2_1) need it after any earlier re-pair. Use it only where a full run needs it.
+ * the DUT, then pairs both fabrics again (as pairBefore). The DUT keeps its own state: a node stores its next fabric
+ * index (Matter 1.6.1 Core § 11.18.6.8 allocates fabric indexes in monotonically incrementing order), so the new
+ * fabrics do not start again at 1. Use it only where a full run needs it.
+ *
+ * A chipTests.json entry may also set "factoryResetBefore": true to start a test from a factory-fresh DUT and
+ * controllers, as after --start. It deletes the chip-tool and Python controller storage and the node storage, then
+ * restarts the node: with no state left on either side, nothing needs unpairing, and the node is left commissionable
+ * with no fabrics. It does nothing else: add "pairBefore" (e.g. "34970112332") to pair both fabrics again, so that
+ * alpha is fabric 1 and the Python fabric 2 (Test_TC_GRPKEY_2_1 expects FabricIndex 1), or leave it out for a test
+ * that commissions the node itself. "unpairBefore" adds nothing to it. The node storage is deleted by the native
+ * command at the restart, while the node is stopped (a running node could store its state again): the runner leaves
+ * a marker file and the native command starts the node with --reset. Supported only by a --native container started
+ * by this version of the runner; anywhere else it fails.
  *
  * A chipTests.json entry may also set "revokeWindowBefore": true — a much cheaper alternative to
  * unpairBefore/pairBefore for one specific kind of residue: a previous test that opens a commissioning
@@ -149,7 +162,7 @@ import { appendFileSync, cpSync, existsSync, mkdtempSync, readdirSync, readFileS
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-const scriptVersion = '1.5.0';
+const scriptVersion = '1.6.0';
 
 const root = process.cwd();
 const containerName = 'chip-test';
@@ -191,11 +204,13 @@ const commissioningWindowPakeIterations = '10000';
 // the files and folders of the repo left out of the copy (rebuilt or reinstalled inside the container).
 const nativeRemoteDir = '/root/matterbridge-native';
 const nativeInitializedFile = `${nativeRemoteDir}/.native-initialized`;
+// Left by factoryResetBefore: the native command removes it and starts the node with --reset, which deletes the node storage.
+const nativeFactoryResetFile = `${nativeRemoteDir}/.native-factory-reset`;
 const nativeReadyLogMarker = 'Matterbridge native started';
 const nativeExcludes = new Set(['node_modules', '.git', 'coverage', 'temp', 'dist', 'heap_profiles', 'heap_snapshots']);
 // The first start of a --native container removes all pairing data (the image's Matterbridge storage and the
 // chip-tool and Python controller storage), installs the dependencies with the image's Bun, then runs the native root node.
-// Later restarts (resetBefore/resetAfter) only run the native root node again.
+// Later restarts (resetBefore/resetAfter) only run the native root node again, with --reset after a factoryResetBefore.
 // The chip-tool CLI storage (/tmp/chip_tool_*) and the Python controller storage (admin_storage.json and /tmp/chip_*).
 const controllerStorage = '/root/connectedhomeip/admin_storage.json /tmp/chip_*';
 const nativeCommand = [
@@ -206,6 +221,10 @@ const nativeCommand = [
   `  touch ${nativeInitializedFile}`,
   'fi',
   `cd ${nativeRemoteDir}`,
+  `if [ -f ${nativeFactoryResetFile} ]; then`,
+  `  rm -f ${nativeFactoryResetFile}`,
+  '  exec bun run ./src/module.ts --reset',
+  'fi',
   'exec bun run ./src/module.ts',
 ].join('\n');
 
@@ -228,6 +247,7 @@ const nativeCommand = [
  * @property {boolean} [revokeWindowBefore] Revoke the commissioning window before the test.
  * @property {boolean | string} [resetControllerBefore] Unpair, delete the controller storage and pair both fabrics again before the test,
  * with this manual pairing code when a string, else with the top-level "pairs" codes.
+ * @property {boolean} [factoryResetBefore] Delete the controller and node storage and restart the node before the test (--native only).
  */
 
 /**
@@ -762,7 +782,7 @@ function revokeCommissioningWindow() {
 
 /**
  * Unpair every fabric of the DUT, delete the chip-tool and Python controller storage, restart the DUT, then pair both fabrics again.
- * The restart with no fabrics starts the fabric indexes of the DUT again at 1, as after --start: alpha is fabric 1 and the Python fabric 2.
+ * The DUT keeps its stored next fabric index, so the new fabrics do not start again at 1: use factoryResetBefore and pairBefore for that.
  *
  * @param {boolean | string} pair The "resetControllerBefore" value: a manual pairing code, or true for the top-level "pairs" codes
  * (the image's fixed one when "pairs" is empty).
@@ -773,6 +793,27 @@ function resetControllers(pair) {
   runOrFail('docker', ['exec', containerName, 'sh', '-c', `rm -rf ${controllerStorage}`]);
   restartContainer();
   pairFabrics(typeof pair === 'string' || pairs.length === 0 ? pair : pairs);
+}
+
+/**
+ * Bring the DUT and the controllers back to the state after --start: delete the chip-tool and Python controller storage and the node
+ * storage, then restart the node, which is left commissionable with no fabrics. Nothing is unpaired or paired.
+ * The native command deletes the node storage at the restart, while the node is stopped: it finds the marker file and starts the node with --reset.
+ */
+function factoryReset() {
+  if (!isNativeContainer()) {
+    fail('A test set "factoryResetBefore": true, which only a --native container supports.');
+  }
+  console.log('Deleting the chip-tool and Python controller storage...');
+  runOrFail('docker', ['exec', containerName, 'sh', '-c', `rm -rf ${controllerStorage}`]);
+  console.log('Factory resetting the node...');
+  runOrFail('docker', ['exec', containerName, 'touch', nativeFactoryResetFile]);
+  restartContainer();
+  // A container created by an earlier version of the runner has a native command without the marker check: the node kept its storage.
+  if (run('docker', ['exec', containerName, 'test', '-f', nativeFactoryResetFile], { capture: true }).status === 0) {
+    run('docker', ['exec', containerName, 'rm', '-f', nativeFactoryResetFile]);
+    fail('The node storage was not deleted: the container was created by an earlier version of the runner. Run --start again.');
+  }
 }
 
 // Reads chipTests.json once, populating resetClusterGlobs/allTests. Must run before anything that
@@ -958,6 +999,10 @@ function runTests(nameFilter) {
       resetContainerState();
     }
 
+    if (test.factoryResetBefore) {
+      appendFileSync(logFile, `--- factory reset the node and the controllers before ${label} ---\n`);
+      factoryReset();
+    }
     if (test.resetControllerBefore) {
       appendFileSync(logFile, `--- reset the controllers and pair both fabrics again before ${label} ---\n`);
       resetControllers(test.resetControllerBefore);
