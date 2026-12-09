@@ -69,8 +69,8 @@
  *                          storage and pair both fabrics again before this test — see below. true pairs with
  *                          the top-level "pairs" codes (the image's fixed one when empty), a string with that
  *                          manual pairing code.
- *   "factoryResetBefore"   (optional) Delete the chip-tool and Python controller storage and the node storage, then
- *                          restart the node, before this test — see below. --native only.
+ *   "factoryResetBefore"   (optional) Delete the controller and node storage before restarting the node — see below.
+ *                          Takes precedence over "resetBefore" when both are set.
  *
  * Usage:
  *   bun scripts/run-chip-test.mjs --start          Create and start the chip-test container, then pair with "pairs".
@@ -119,15 +119,13 @@
  * index (Matter 1.6.1 Core § 11.18.6.8 allocates fabric indexes in monotonically incrementing order), so the new
  * fabrics do not start again at 1. Use it only where a full run needs it.
  *
- * A chipTests.json entry may also set "factoryResetBefore": true to start a test from a factory-fresh DUT and
- * controllers, as after --start. It deletes the chip-tool and Python controller storage and the node storage, then
- * restarts the node: with no state left on either side, nothing needs unpairing, and the node is left commissionable
- * with no fabrics. It does nothing else: add "pairBefore" (e.g. "34970112332") to pair both fabrics again, so that
- * alpha is fabric 1 and the Python fabric 2 (Test_TC_GRPKEY_2_1 expects FabricIndex 1), or leave it out for a test
- * that commissions the node itself. "unpairBefore" adds nothing to it. The node storage is deleted by the native
- * command at the restart, while the node is stopped (a running node could store its state again): the runner leaves
- * a marker file and the native command starts the node with --reset. Supported only by a --native container started
- * by this version of the runner; anywhere else it fails.
+ * A chipTests.json entry may set "factoryResetBefore": true to clear the chip-tool and Python controller storage
+ * and restart the DUT with no fabrics. The runner leaves a marker for the startup command, which clears state
+ * while the node is stopped. Regular Matterbridge clears matterstorage, storage, and their backups, then
+ * re-registers the test plugin if started with --plugin. The native command starts the node with --reset.
+ * Add "pairBefore" to commission both fabrics again (true for regular Matterbridge, or "34970112332" for native).
+ * Alpha then gets fabric index 1 and the Python framework gets 2. Leave "pairBefore" out for a test that
+ * commissions the node itself. Create the container with this runner's --start to enable the reset.
  *
  * A chipTests.json entry may also set "revokeWindowBefore": true — a much cheaper alternative to
  * unpairBefore/pairBefore for one specific kind of residue: a previous test that opens a commissioning
@@ -183,7 +181,10 @@ const remotePythonTestingDir = '/root/connectedhomeip/src/python_testing';
 const remoteCertificationDir = '/root/connectedhomeip/src/app/tests/suites/certification';
 // Node storage for the bridged endpoints; only stateful cluster attributes that get written during a
 // test create a file here, so these globs only ever remove test-mutated state, never device identity.
-const matterstorageRoot = '/root/.matterbridge/matterstorage/Matterbridge';
+const matterbridgeDirectory = '/root/.matterbridge';
+const matterstorageDirectory = `${matterbridgeDirectory}/matterstorage`;
+const nodeStorageDirectory = `${matterbridgeDirectory}/storage`;
+const matterstorageRoot = `${matterstorageDirectory}/Matterbridge`;
 // The CHIP test app-pipe (createChipTestAppPipe() in chipTests.ts), used here to pin chipTests.ts's
 // chipTestActiveEndpointId to a test's "endpoint" before it runs — see setActiveTestEndpoint() below.
 const chipTestAppPipePath = '/tmp/matterbridge-chip-test-app-pipe';
@@ -207,16 +208,30 @@ const nativeInitializedFile = `${nativeRemoteDir}/.native-initialized`;
 // Left by factoryResetBefore: the native command removes it and starts the node with --reset, which deletes the node storage.
 const nativeFactoryResetFile = `${nativeRemoteDir}/.native-factory-reset`;
 const nativeReadyLogMarker = 'Matterbridge native started';
-const nativeExcludes = new Set(['node_modules', '.git', 'coverage', 'temp', 'dist', 'heap_profiles', 'heap_snapshots']);
-// The first start of a --native container removes all pairing data (the image's Matterbridge storage and the
-// chip-tool and Python controller storage), installs the dependencies with the image's Bun, then runs the native root node.
-// Later restarts (resetBefore/resetAfter) only run the native root node again, with --reset after a factoryResetBefore.
+const nativeExcludes = new Set(['node_modules', '.git', 'coverage', 'temp', 'dist', 'heap_profiles', 'heap_snapshots', '.cache', '.hutch', '.cottontail-tmp', '.DS_Store']);
+// Left out by path from the repo root: the host node storage (fabrics, NOCs and keys) would start the container commissioned,
+// and the Electrobun desktop builds are not needed to run the node.
+const nativePathExcludes = new Set(['storage', 'apps/electrobun/artifacts']);
+// Root-level node storage files (e.g. matter-google-0xFFF1-0x8000.json) hold fabrics and keys too.
+const nativeRootStoragePattern = /^matter-.*\.json$/;
 // The chip-tool CLI storage (/tmp/chip_tool_*) and the Python controller storage (admin_storage.json and /tmp/chip_*).
 const controllerStorage = '/root/connectedhomeip/admin_storage.json /tmp/chip_*';
+const matterbridgeFactoryResetFile = '/tmp/matterbridge-chip-test-factory-reset';
+const matterbridgeCommand = [
+  `if [ -f ${matterbridgeFactoryResetFile} ]; then`,
+  `  rm -rf ${matterstorageDirectory} ${matterstorageDirectory}.backup ${nodeStorageDirectory} ${nodeStorageDirectory}.backup ${controllerStorage}`,
+  '  if [ -n "$1" ]; then',
+  '    matterbridge --add "$1"',
+  '  fi',
+  `  rm -f ${matterbridgeFactoryResetFile}`,
+  'fi',
+  'exec matterbridge --docker --novirtual',
+].join('\n');
+// The first native start clears the image's pairing data and installs dependencies. A factory reset passes --reset on restart.
 const nativeCommand = [
   'set -e',
   `if [ ! -f ${nativeInitializedFile} ]; then`,
-  `  rm -rf /root/.matterbridge ${controllerStorage}`,
+  `  rm -rf ${matterbridgeDirectory} ${controllerStorage}`,
   `  cd ${nativeRemoteDir} && bun install --frozen-lockfile`,
   `  touch ${nativeInitializedFile}`,
   'fi',
@@ -247,7 +262,7 @@ const nativeCommand = [
  * @property {boolean} [revokeWindowBefore] Revoke the commissioning window before the test.
  * @property {boolean | string} [resetControllerBefore] Unpair, delete the controller storage and pair both fabrics again before the test,
  * with this manual pairing code when a string, else with the top-level "pairs" codes.
- * @property {boolean} [factoryResetBefore] Delete the controller and node storage and restart the node before the test (--native only).
+ * @property {boolean} [factoryResetBefore] Delete the controller and node storage and restart the node before the test.
  */
 
 /**
@@ -425,15 +440,16 @@ function start(local = false, plugin = false, native = false) {
     // previously documented.
     '-e',
     `MATTERBRIDGE_DEMO_DEVICES=${plugin ? '' : '1'}`,
-    // --native replaces the image's `matterbridge --docker --novirtual` command with nativeCommand.
-    ...(native ? ['-e', 'MATTERBRIDGE_INTERFACE=eth0', startImage, 'sh', '-c', nativeCommand] : [startImage]),
+    ...(native
+      ? ['-e', 'MATTERBRIDGE_INTERFACE=eth0', startImage, 'sh', '-c', nativeCommand]
+      : [startImage, 'sh', '-ec', matterbridgeCommand, containerName, plugin ? (pluginConfig?.name ?? '') : '']),
   ]);
 
   if (native) copyNativeRepo();
   const startedAt = new Date().toISOString();
   if (native) runOrFail('docker', ['start', containerName]);
   // The first native start installs the dependencies, so it gets a longer timeout.
-  waitForContainerReady(startedAt, native ? 600000 : undefined);
+  waitForContainerReady(startedAt, { timeoutMs: native ? 600000 : undefined });
   applyPatches();
   copyPicsFiles();
   if (plugin) addPlugin();
@@ -454,6 +470,9 @@ function copyNativeRepo() {
       verbatimSymlinks: true,
       filter: (source) => {
         const name = path.basename(source);
+        const relativePath = path.relative(root, source).split(path.sep).join('/');
+        if (nativePathExcludes.has(relativePath)) return false;
+        if (path.dirname(source) === root && nativeRootStoragePattern.test(name)) return false;
         return !nativeExcludes.has(name) && !name.endsWith('.log') && !name.endsWith('.tsbuildinfo');
       },
     });
@@ -531,20 +550,22 @@ function stop() {
  * Wait until the container logs the ready marker.
  *
  * @param {string} sinceIso ISO timestamp passed to docker logs --since.
- * @param {number} [timeoutMs] Timeout in milliseconds.
- * @param {number} [pollMs] Poll interval in milliseconds.
+ * @param {{ timeoutMs?: number, required?: boolean, pluginName?: string }} [options] Timeout and readiness requirements.
  */
-function waitForContainerReady(sinceIso, timeoutMs = 45000, pollMs = 1000) {
+function waitForContainerReady(sinceIso, { timeoutMs = 45000, required = false, pluginName } = {}) {
+  const markers = pluginName ? [readyLogMarker, `Configured plugin ${pluginName} type `] : [readyLogMarker];
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const result = run('docker', ['logs', '--since', sinceIso, containerName], { capture: true });
     const plainOutput = stripAnsi(`${result.stdout ?? ''}${result.stderr ?? ''}`);
-    if (plainOutput.includes(readyLogMarker)) {
+    if (markers.every((marker) => plainOutput.includes(marker))) {
       return;
     }
-    sleepSync(pollMs);
+    sleepSync(1000);
   }
-  console.warn(`Timed out waiting for "${readyLogMarker}" in container logs; continuing anyway.`);
+  const message = `Timed out waiting for ${markers.join(' and ')} in container logs`;
+  if (required) fail(`${message}.`);
+  console.warn(`${message}; continuing anyway.`);
 }
 
 // Clears persisted stateful cluster storage and restarts the container (docker restart, not a full
@@ -566,14 +587,16 @@ function resetContainerState() {
 
 /**
  * Restart the container and wait for the node to be online again.
+ *
+ * @param {{ required?: boolean, pluginName?: string }} [options] Readiness requirements.
  */
-function restartContainer() {
+function restartContainer(options) {
   // A container started with --native logs the native ready marker instead of Matterbridge's.
   if (isNativeContainer()) readyLogMarker = nativeReadyLogMarker;
   console.log('Restarting matterbridge...');
   const restartedAt = new Date().toISOString();
   runOrFail('docker', ['restart', containerName]);
-  waitForContainerReady(restartedAt);
+  waitForContainerReady(restartedAt, options);
 }
 
 // Pins chipTests.ts's chipTestActiveEndpointId to `endpointId` (or clears it when undefined) by writing a
@@ -796,24 +819,27 @@ function resetControllers(pair) {
 }
 
 /**
- * Bring the DUT and the controllers back to the state after --start: delete the chip-tool and Python controller storage and the node
- * storage, then restart the node, which is left commissionable with no fabrics. Nothing is unpaired or paired.
- * The native command deletes the node storage at the restart, while the node is stopped: it finds the marker file and starts the node with --reset.
+ * Clear controller and DUT storage and restart the DUT, leaving it commissionable with no fabrics.
+ * The startup command consumes the marker while the node is stopped.
  */
 function factoryReset() {
-  if (!isNativeContainer()) {
-    fail('A test set "factoryResetBefore": true, which only a --native container supports.');
+  const native = isNativeContainer();
+  const resetFile = native ? nativeFactoryResetFile : matterbridgeFactoryResetFile;
+  const { stdout } = runOrFail('docker', ['inspect', '--format', '{{json .Config.Cmd}}', containerName], { capture: true });
+  /** @type {unknown} */
+  const command = JSON.parse(stdout);
+  if (!Array.isArray(command) || typeof command[2] !== 'string' || !command[2].includes(resetFile)) {
+    fail('The container does not support factoryResetBefore. Recreate it with this runner using --start.');
   }
-  console.log('Deleting the chip-tool and Python controller storage...');
-  runOrFail('docker', ['exec', containerName, 'sh', '-c', `rm -rf ${controllerStorage}`]);
-  console.log('Factory resetting the node...');
-  runOrFail('docker', ['exec', containerName, 'touch', nativeFactoryResetFile]);
-  restartContainer();
-  // A container created by an earlier version of the runner has a native command without the marker check: the node kept its storage.
-  if (run('docker', ['exec', containerName, 'test', '-f', nativeFactoryResetFile], { capture: true }).status === 0) {
-    run('docker', ['exec', containerName, 'rm', '-f', nativeFactoryResetFile]);
-    fail('The node storage was not deleted: the container was created by an earlier version of the runner. Run --start again.');
+  const pluginName = !native && typeof command[4] === 'string' ? command[4] : undefined;
+  if (native) {
+    console.log('Deleting the chip-tool and Python controller storage...');
+    runOrFail('docker', ['exec', containerName, 'sh', '-c', `rm -rf ${controllerStorage}`]);
   }
+  console.log('Factory resetting the node and controllers...');
+  runOrFail('docker', ['exec', containerName, 'touch', resetFile]);
+  restartContainer({ required: true, pluginName });
+  runOrFail('docker', ['exec', containerName, 'sh', '-c', `test ! -e ${resetFile}`]);
 }
 
 // Reads chipTests.json once, populating resetClusterGlobs/allTests. Must run before anything that
@@ -994,14 +1020,12 @@ function runTests(nameFilter) {
     const execArgs = buildExecArgs(test);
     const commandLine = execArgs.join(' ');
 
-    if (test.resetBefore) {
-      appendFileSync(logFile, `--- reset stateful cluster storage before ${label} ---\n`);
-      resetContainerState();
-    }
-
     if (test.factoryResetBefore) {
       appendFileSync(logFile, `--- factory reset the node and the controllers before ${label} ---\n`);
       factoryReset();
+    } else if (test.resetBefore) {
+      appendFileSync(logFile, `--- reset stateful cluster storage before ${label} ---\n`);
+      resetContainerState();
     }
     if (test.resetControllerBefore) {
       appendFileSync(logFile, `--- reset the controllers and pair both fabrics again before ${label} ---\n`);

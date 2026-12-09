@@ -28,11 +28,13 @@ If you like this project and find it useful, please consider giving it a star on
 
 - [template]: Add the `chip-tool` skill to the plugin template (`.agents-plugin`, `.claude-plugin` and `.github-plugin`), v.1.0.0.
 - [template]: Add the `chip-tool` preflight script (`scripts/preflight.mjs`), which returns the status `NO_CHIP_TOOL`, `NOT_RUNNING`, `RUNNING` or `READY` with settings, plugins, devices and the full `/api/matter` response (pairing codes included) as JSON.
+- [template]: Update `run-chip-test.mjs` (v1.6.0) to support `factoryResetBefore` in regular and `--plugin` Matterbridge CHIP test containers, and to leave the host node storage and build leftovers out of the `--native` copy.
+- [template]: Document the pairing and reset keys of `chipTests.json` (`factoryResetBefore` included) in the `chip-tests` rule v.1.0.2.
 - [template]: Document project instructions and permissions for Bionic, LM Studio and Ollama chats and for integrated coding agents in `SHARED-AGENTS.md` (v.1.0.1), `SHARED-AGENTS-PLUGIN.md` (v.1.0.2), `.agents/README.md` (v.1.0.7) and `.agents-plugin/README.md` (v.1.0.8).
 
 ### Changed
 
-- [agents]: Update `AGENTS.plugin.md` to v.1.0.14.
+- [agents]: Update `AGENTS.md` and `AGENTS.plugin.md` to v.1.0.15: require the `Co-Authored-By:` commit trailer.
 - [config]: Update `.agents-plugin/README.md` to v.1.0.7.
 - [config]: Update `SHARED-AGENTS-PLUGIN.md` to v.1.0.1.
 - [template]: Sync the non-plugin Copilot agents with the plugin ones: `matterbridge-orchestrator.agent.md` v.1.0.1 (`gpt-6.2-sol`) and `matterbridge-no-delegate.agent.md` v.1.0.0.
