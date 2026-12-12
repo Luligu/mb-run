@@ -34,11 +34,11 @@ If you like this project and find it useful, please consider giving it a star on
 
 ### Changed
 
-- [agents]: Update `AGENTS.md` and `AGENTS.plugin.md` to v.1.0.15: require the `Co-Authored-By:` commit trailer.
+- [agents]: Update `AGENTS.md` to v.1.0.15.
 - [config]: Update `.agents-plugin/README.md` to v.1.0.7.
 - [config]: Update `SHARED-AGENTS-PLUGIN.md` to v.1.0.1.
 - [template]: Sync the non-plugin Copilot agents with the plugin ones: `matterbridge-orchestrator.agent.md` v.1.0.1 (`gpt-6.2-sol`) and `matterbridge-no-delegate.agent.md` v.1.0.0.
-- [package]: Bump `rollup` to v.4.70.0.
+- [package]: Bump `rollup` to v.4.70.2.
 - [package]: Bump `oxfmt` to v.0.82.0.
 - [package]: Bump `oxlint` to v.1.97.0.
 - [agents]: Update `.agents/README.md` to v.1.0.7.
@@ -46,6 +46,8 @@ If you like this project and find it useful, please consider giving it a star on
 - [config]: Update `.github/agents/matterbridge-orchestrator.agent.md` to v.1.0.1.
 - [vscode]: Update `.vscode/settings.json` to v.1.0.22.
 - [config]: Update `SHARED-AGENTS.md` to v.1.0.1.
+- [package]: Bump `javascript-obfuscator` to v.5.12.0.
+- [package]: Bump `@types/node` to v.26.6.12.
 
 <a href="https://www.buymeacoffee.com/luligugithub"><img src="https://matterbridge.io/assets/bmc-button.svg" alt="Buy me a coffee" width="80"></a>
 
