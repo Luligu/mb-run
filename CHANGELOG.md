@@ -24,6 +24,12 @@ If you like this project and find it useful, please consider giving it a star on
 
 ## [1.1.12] - Dev branch
 
+### Changed
+
+- [package]: Bump `rollup` to v.4.71.0.
+- [codex]: Update `.codex/config.toml` to v.1.0.9.
+- [styleguide]: Update `STYLEGUIDE.md` to v.1.2.0.
+
 <a href="https://www.buymeacoffee.com/luligugithub"><img src="https://matterbridge.io/assets/bmc-button.svg" alt="Buy me a coffee" width="80"></a>
 
 ## [1.1.11] - 2026-12-12
