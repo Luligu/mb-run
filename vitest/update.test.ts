@@ -8,7 +8,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { runUpdate } from '../src/update.js';
+import { getSkipUpdate, runUpdate } from '../src/update.js';
 
 vi.mock('npm-check-updates', () => ({
   run: vi.fn().mockResolvedValue(undefined),
@@ -18,11 +18,17 @@ vi.mock('../src/helpers.js', () => ({
   parsePackageJson: vi.fn(),
 }));
 
+vi.mock('../src/logger.js', () => ({
+  logWarning: vi.fn(),
+}));
+
 const { run: ncuRun } = await import('npm-check-updates');
 const { parsePackageJson } = await import('../src/helpers.js');
+const { logWarning } = await import('../src/logger.js');
 
 const mockNcuRun = vi.mocked(ncuRun);
 const mockParsePackageJson = vi.mocked(parsePackageJson);
+const mockLogWarning = vi.mocked(logWarning);
 
 const rootDir = '/fake/root';
 const baseOpts = { rootDir, isWindows: false, dryRun: false };
@@ -33,6 +39,7 @@ describe('update', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     mockNcuRun.mockClear();
     mockParsePackageJson.mockClear();
+    mockLogWarning.mockClear();
     mockNcuRun.mockResolvedValue(undefined);
     mockParsePackageJson.mockResolvedValue({});
   });
@@ -129,6 +136,75 @@ describe('update', () => {
           cwd: rootDir,
         });
       });
+    });
+
+    describe('automator.skipUpdate', () => {
+      it('passes the skipped packages as reject to ncuRun for a plain package', async () => {
+        mockParsePackageJson.mockResolvedValue({ automator: { skipUpdate: ['rollup', '@types/*'] } });
+        await runUpdate(baseOpts);
+        expect(mockNcuRun).toHaveBeenCalledExactlyOnceWith({
+          upgrade: true,
+          silent: true,
+          cwd: rootDir,
+          reject: ['rollup', '@types/*'],
+        });
+        expect(mockLogWarning).not.toHaveBeenCalled();
+      });
+
+      it('passes the skipped packages as reject to ncuRun for a workspace package', async () => {
+        mockParsePackageJson.mockResolvedValue({ workspaces: ['packages/*'], automator: { skipUpdate: ['rollup'] } });
+        await runUpdate(baseOpts);
+        expect(mockNcuRun).toHaveBeenCalledExactlyOnceWith({
+          upgrade: true,
+          workspaces: true,
+          root: true,
+          silent: true,
+          cwd: rootDir,
+          reject: ['rollup'],
+        });
+      });
+
+      it('omits reject when skipUpdate is empty or automator has no skipUpdate', async () => {
+        for (const automator of [{ skipUpdate: [] }, {}, null]) {
+          mockNcuRun.mockClear();
+          mockParsePackageJson.mockResolvedValue({ automator });
+          await runUpdate(baseOpts);
+          expect(mockNcuRun).toHaveBeenCalledExactlyOnceWith({
+            upgrade: true,
+            silent: true,
+            cwd: rootDir,
+          });
+        }
+        expect(mockLogWarning).not.toHaveBeenCalled();
+      });
+
+      it('ignores a non-array skipUpdate with a warning', async () => {
+        mockParsePackageJson.mockResolvedValue({ automator: { skipUpdate: 'rollup' } });
+        await runUpdate(baseOpts);
+        expect(mockNcuRun).toHaveBeenCalledExactlyOnceWith({
+          upgrade: true,
+          silent: true,
+          cwd: rootDir,
+        });
+        expect(mockLogWarning).toHaveBeenCalledExactlyOnceWith('automator.skipUpdate must be an array of package names, ignored: "rollup"');
+      });
+    });
+  });
+
+  describe('getSkipUpdate', () => {
+    it('returns an empty array when the field is missing', () => {
+      expect(getSkipUpdate(undefined)).toEqual([]);
+      expect(mockLogWarning).not.toHaveBeenCalled();
+    });
+
+    it('trims entries and drops invalid ones with a warning', () => {
+      expect(getSkipUpdate([' rollup ', '', '  ', 42, null, 'esbuild'])).toEqual(['rollup', 'esbuild']);
+      expect(mockLogWarning).toHaveBeenCalledExactlyOnceWith('automator.skipUpdate entries must be non-empty strings, ignored: ["","  ",42,null]');
+    });
+
+    it('ignores a non-array value with a warning', () => {
+      expect(getSkipUpdate({ rollup: true })).toEqual([]);
+      expect(mockLogWarning).toHaveBeenCalledExactlyOnceWith('automator.skipUpdate must be an array of package names, ignored: {"rollup":true}');
     });
   });
 });

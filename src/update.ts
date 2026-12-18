@@ -3,7 +3,7 @@
  * @description This file contains dependency update utilities for the mb-run command.
  * @author Luca Liguori
  * @created 2026-05-03
- * @version 1.0.0
+ * @version 1.1.0
  * @license Apache-2.0
  *
  * Copyright 2026, 2027, 2028 Luca Liguori.
@@ -24,6 +24,7 @@
 import { run as ncuRun } from 'npm-check-updates';
 
 import { parsePackageJson } from './helpers.js';
+import { logWarning } from './logger.js';
 
 /** Context shared by all update operations. */
 export interface UpdateOptions {
@@ -36,11 +37,39 @@ export interface UpdateOptions {
 }
 
 /**
+ * Reads the packages that `--update` must leave untouched from `automator.skipUpdate`.
+ *
+ * Entries are package names or npm-check-updates `reject` patterns (`@types/*`, `/^rollup/`).
+ * A value that is not an array, and entries that are not non-empty strings, are ignored with a warning.
+ *
+ * @param {unknown} skipUpdate The raw `automator.skipUpdate` value of the root package.json.
+ * @returns {string[]} The valid entries, trimmed; empty when the field is missing or invalid.
+ */
+export function getSkipUpdate(skipUpdate: unknown): string[] {
+  if (skipUpdate === undefined) return [];
+  if (!Array.isArray(skipUpdate)) {
+    logWarning(`automator.skipUpdate must be an array of package names, ignored: ${JSON.stringify(skipUpdate)}`);
+    return [];
+  }
+  const entries: string[] = [];
+  const invalidEntries: unknown[] = [];
+  for (const entry of skipUpdate) {
+    if (typeof entry === 'string' && entry.trim().length > 0) entries.push(entry.trim());
+    else invalidEntries.push(entry);
+  }
+  if (invalidEntries.length > 0) logWarning(`automator.skipUpdate entries must be non-empty strings, ignored: ${JSON.stringify(invalidEntries)}`);
+  return entries;
+}
+
+/**
  * Upgrades all dependencies in place using npm-check-updates.
  *
  * For workspace monorepos (package.json has a `workspaces` field) the update
  * covers the root and every workspace package in one call.  For plain packages
  * only the root package.json is updated.
+ *
+ * Packages listed in the root `automator.skipUpdate` are passed to npm-check-updates as
+ * `reject`, so they keep their current version in the root and in every workspace.
  *
  * @param {UpdateOptions} opts Update options.
  * @returns {Promise<void>} Resolves when all package.json files have been upgraded.
@@ -50,8 +79,11 @@ export async function runUpdate(opts: UpdateOptions): Promise<void> {
 
   const rootPkg = (await parsePackageJson(opts.rootDir)) as {
     workspaces?: unknown;
+    automator?: { skipUpdate?: unknown } | null;
   };
   const isWorkspace = Array.isArray(rootPkg.workspaces) ? rootPkg.workspaces.length > 0 : false;
+  const reject = getSkipUpdate(rootPkg.automator?.skipUpdate);
+  const rejectOptions = reject.length > 0 ? { reject } : {};
 
   if (isWorkspace) {
     await ncuRun({
@@ -60,8 +92,9 @@ export async function runUpdate(opts: UpdateOptions): Promise<void> {
       root: true,
       silent: true,
       cwd: opts.rootDir,
+      ...rejectOptions,
     });
   } else {
-    await ncuRun({ upgrade: true, silent: true, cwd: opts.rootDir });
+    await ncuRun({ upgrade: true, silent: true, cwd: opts.rootDir, ...rejectOptions });
   }
 }

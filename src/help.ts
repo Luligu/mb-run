@@ -61,7 +61,7 @@ ${brightYellow('Options:')}
   ${f('--check')}with --format, check formatting instead of writing changes
   ${f('--fix')}with --lint, apply automatic fixes
   ${f('--sort')}sort top-level keys in all package.json files
-  ${f('--update')}run ncu -u across all workspaces then npm install
+  ${f('--update')}run ncu -u across all workspaces then npm install; packages in automator.skipUpdate keep their version
   ${f('--upgrade', '[keywords...]')}upgrade config files; keywords: node | bun | jest | vitest | buntest | bundle | obfuscate | promiserules | typeaware | experimental
   ${f('--pack', '[tag] [minify] [obfuscate]')}back up, clean, build, npm pack, and restore; bumps version first if tag is provided
   ${f('--publish', '[tag]')}back up, npm publish for root and all workspaces, and restore; bumps version first if tag is provided

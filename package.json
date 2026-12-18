@@ -75,6 +75,9 @@
     "version": false,
     "publish": false,
     "frontend": false,
+    "skipUpdate": [
+      "rollup"
+    ],
     "esbuild": {
       "entryPoints": [
         {
@@ -133,19 +136,19 @@
     "@typescript/typescript6": "6.0.2",
     "cross-spawn": "8.0.0",
     "esbuild": "0.28.2",
-    "javascript-obfuscator": "5.12.0",
+    "javascript-obfuscator": "5.12.1",
     "npm-check-updates": "23.1.1",
     "rollup": "4.71.0",
     "rollup-plugin-dts": "6.5.1"
   },
   "devDependencies": {
     "@types/node": "26.6.12",
-    "@typescript/native": "npm:typescript@7.0.2",
+    "@typescript/native": "npm:typescript@7.1.2",
     "@vitest/coverage-v8": "5.1.2",
-    "oxfmt": "0.82.0",
-    "oxlint": "1.97.0",
-    "oxlint-tsgolint": "7.0.2009",
-    "typescript": "7.0.2",
+    "oxfmt": "0.83.0",
+    "oxlint": "1.98.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "typescript": "7.1.2",
     "vitest": "5.1.2"
   }
 }

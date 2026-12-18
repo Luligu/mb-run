@@ -24,6 +24,20 @@ If you like this project and find it useful, please consider giving it a star on
 
 ## [1.1.13] - Dev branch
 
+### Added
+
+- [update]: Add `automator.skipUpdate`, a list of packages (names or `ncu` reject patterns) that `--update` leaves at their current version.
+
+### Changed
+
+- [package]: Freeze `rollup` at v.4.71.0 with `automator.skipUpdate`: `rollup-plugin-dts` does not support Rollup 5 yet.
+- [package]: Bump `javascript-obfuscator` to v.5.12.1.
+- [package]: Bump `@typescript/native` to v.npm:typescript@7.1.2.
+- [package]: Bump `oxfmt` to v.0.83.0.
+- [package]: Bump `oxlint` to v.1.98.0.
+- [package]: Bump `oxlint-tsgolint` to v.7.1.2000.
+- [package]: Bump `typescript` to v.7.1.2.
+
 <a href="https://www.buymeacoffee.com/luligugithub"><img src="https://matterbridge.io/assets/bmc-button.svg" alt="Buy me a coffee" width="80"></a>
 
 ## [1.1.12] - 2026-12-14
