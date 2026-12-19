@@ -22,6 +22,17 @@ If you like this project and find it useful, please consider giving it a star on
 
 <a href="https://www.buymeacoffee.com/luligugithub"><img src="https://matterbridge.io/assets/bmc-button.svg" alt="Buy me a coffee" width="120"></a>
 
+## [1.1.14] - Dev branch
+
+### Changed
+
+- [template]: Update Claude settings to v.1.0.13: allow the Docker Hub hosts (`hub.docker.com`, `auth.docker.io`, `registry-1.docker.io`, `production.cloudfront.docker.com`) in the sandbox.
+- [template]: Update Codex config to v.1.0.10: allow the same Docker Hub hosts in the restricted permission profile.
+- [template]: Update `.vscode/settings.json` to v.1.0.23: auto-approve the same Docker Hub hosts for chat tools.
+- [template]: Update the testing rule to v.1.0.9 from matterbridge with the Bun 1.5.0 differences from Vitest: `.rejects` / `.resolves` need `await`, `vi` now covers the Vitest API, `mock.module` also swaps the modules already imported, `mockReset` differs between `vi.fn` and `mock()`, coverage ignore comments do nothing, `vi.stubGlobal` cannot replace `Bun`, and `ws` behaves as in Node.
+
+<a href="https://www.buymeacoffee.com/luligugithub"><img src="https://matterbridge.io/assets/bmc-button.svg" alt="Buy me a coffee" width="80"></a>
+
 ## [1.1.13] - 2026-12-18
 
 ### Added
