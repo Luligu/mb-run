@@ -24,6 +24,13 @@ If you like this project and find it useful, please consider giving it a star on
 
 ## [1.1.15] - Dev branch
 
+### Changed
+
+- [agents]: Update `.agents/rules/testing.instructions.md`, `.claude/rules/testing/testing.instructions.md` and `.github/instructions/testing/testing.instructions.md` to v.1.0.9.
+- [agents]: Update `.claude/settings.json` to v.1.0.13.
+- [codex]: Update `.codex/config.toml` to v.1.0.10.
+- [vscode]: Update `.vscode/settings.json` to v.1.0.23.
+
 <a href="https://www.buymeacoffee.com/luligugithub"><img src="https://matterbridge.io/assets/bmc-button.svg" alt="Buy me a coffee" width="80"></a>
 
 ## [1.1.14] - 2026-12-19
