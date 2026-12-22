@@ -4,9 +4,9 @@
  * @author Luca Liguori
  */
 
-import { afterAll, afterEach, beforeEach, describe, expect, setSystemTime, spyOn, test } from 'bun:test';
+import { afterAll, afterEach, beforeEach, describe, expect, setSystemTime, spyOn, test, vi } from 'bun:test';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -15,11 +15,12 @@ import { badgeFileName, formatCount, main } from '../badges.mjs';
 type Reply = { status: number; body: unknown; textFails?: boolean };
 
 const log = spyOn(console, 'log').mockImplementation(() => {});
+const warn = spyOn(console, 'warn').mockImplementation(() => {});
 const error = spyOn(console, 'error').mockImplementation(() => {});
 
 let registryReply: Reply;
 let pointReply: (start: string, end: string) => Reply;
-let gistReply: Reply;
+let gistReplies: Reply[];
 let queue: Reply[];
 let gistRequest: { url: string; init: RequestInit } | undefined;
 
@@ -32,7 +33,7 @@ const fetch = spyOn(globalThis, 'fetch').mockImplementation((async (input: strin
       reply = registryReply;
     } else if (url.startsWith('https://api.github.com/gists/')) {
       gistRequest = { url, init: init ?? {} };
-      reply = gistReply;
+      reply = gistReplies.shift() ?? { status: 200, body: {} };
     } else {
       const [, start, end] = /\/downloads\/point\/([\d-]+):([\d-]+)\//.exec(url) ?? [];
       reply = pointReply(start, end);
@@ -85,13 +86,14 @@ beforeEach(() => {
   writeFileSync(pkgPath, JSON.stringify({ name: '@scope/fixture' }));
   registryReply = { status: 200, body: { time: { created: '2026-08-20T10:11:12.000Z' } } };
   pointReply = (start, end) => ({ status: 200, body: { start, end, package: '@scope/fixture', downloads: 1234567 } });
-  gistReply = { status: 200, body: {} };
+  gistReplies = [];
   queue = [];
   gistRequest = undefined;
   process.env.GIST_ID = gistId;
   process.env.GIST_TOKEN = 'secret-token';
   setSystemTime(new Date('2026-09-04T12:00:00Z'));
   log.mockClear();
+  warn.mockClear();
   error.mockClear();
   fetch.mockClear();
 });
@@ -107,6 +109,7 @@ afterEach(() => {
 
 afterAll(() => {
   log.mockRestore();
+  warn.mockRestore();
   error.mockRestore();
   fetch.mockRestore();
 });
@@ -133,6 +136,11 @@ describe('badgeFileName', () => {
 });
 
 describe('badges.mjs', () => {
+  test('should ship the same badge script in the package and template', () => {
+    const script = readFileSync(new URL('../badges.mjs', import.meta.url), 'utf8');
+    expect(readFileSync(new URL('../../template/scripts/badges.mjs', import.meta.url), 'utf8')).toBe(script);
+  });
+
   test('should print the version when called with --version or -v', async () => {
     for (const flag of ['--version', '-v']) {
       expect(await main([flag], pkgPath)).toBe(0);
@@ -291,13 +299,60 @@ describe('badges.mjs', () => {
     expect(error).toHaveBeenCalledWith(expect.stringContaining('HTTP 500 fetching'));
   });
 
-  test('should fail when the gist cannot be updated, even when its body cannot be read', async () => {
-    gistReply = { status: 401, body: 'Bad credentials' };
+  describe('Gist conflicts', () => {
+    const delays: number[] = [];
+
+    beforeEach(() => {
+      delays.length = 0;
+      vi.stubGlobal('setTimeout', (resolve: () => void, delay: number) => {
+        delays.push(delay);
+        resolve();
+      });
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    test('should retry only the same PATCH when a conflict clears', async () => {
+      gistReplies = [{ status: 409, body: 'Conflict' }];
+      expect(await main([], pkgPath)).toBe(0);
+      expect(fetch).toHaveBeenCalledTimes(4);
+      expect(gistRequest?.init.method).toBe('PATCH');
+      expect(fetch.mock.calls[3]).toEqual(fetch.mock.calls[2]);
+      expect(delays).toHaveLength(1);
+      expect(delays[0]).toBeGreaterThanOrEqual(1000);
+      expect(delays[0]).toBeLessThanOrEqual(2000);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('attempt 2/5'));
+      expect(output()).toContain(`Gist ${gistId} updated`);
+    });
+
+    test('should stop after five PATCH attempts when conflicts persist', async () => {
+      const random = spyOn(Math, 'random').mockReturnValue(0.5);
+      try {
+        gistReplies = Array.from({ length: 5 }, () => ({ status: 409, body: 'Conflict' }));
+        expect(await main([], pkgPath)).toBe(1);
+        expect(fetch).toHaveBeenCalledTimes(7);
+        expect(delays).toEqual([1500, 3000, 6000, 12000]);
+        expect(warn).toHaveBeenCalledTimes(4);
+        expect(error).toHaveBeenCalledWith(expect.stringContaining(`HTTP 409 updating gist ${gistId}\n"Conflict"`));
+      } finally {
+        random.mockRestore();
+      }
+    });
+  });
+
+  test('should fail immediately on other gist errors, even when the body cannot be read', async () => {
+    gistReplies = [
+      { status: 401, body: 'Bad credentials' },
+      { status: 500, body: null, textFails: true },
+    ];
     expect(await main([], pkgPath)).toBe(1);
     expect(error).toHaveBeenCalledWith(expect.stringContaining(`HTTP 401 updating gist ${gistId}`));
-    gistReply = { status: 500, body: null, textFails: true };
     expect(await main([], pkgPath)).toBe(1);
     expect(error).toHaveBeenCalledWith(expect.stringContaining(`HTTP 500 updating gist ${gistId}`));
+    expect(fetch).toHaveBeenCalledTimes(6);
+    expect(warn).not.toHaveBeenCalled();
   });
 
   test('should report a failure that is not an Error', async () => {

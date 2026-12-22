@@ -31,6 +31,10 @@ If you like this project and find it useful, please consider giving it a star on
 - [codex]: Update `.codex/config.toml` to v.1.0.10.
 - [vscode]: Update `.vscode/settings.json` to v.1.0.23.
 
+### Fixed
+
+- [scripts]: Retry HTTP 409 conflicts on shared Gist updates in `badges.mjs` v.1.0.2 for both the package and template.
+
 <a href="https://www.buymeacoffee.com/luligugithub"><img src="https://matterbridge.io/assets/bmc-button.svg" alt="Buy me a coffee" width="80"></a>
 
 ## [1.1.14] - 2026-12-19
