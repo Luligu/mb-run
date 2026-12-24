@@ -307,11 +307,11 @@ export async function runPackageJsonUpgrade(
       }
     }
     copyRecursive(useMatterbridgeRules ? 'AGENTS.plugin.md' : 'AGENTS.md', 'AGENTS.md');
-    // Only AGENTS.md carries the repository-local guidance: CLAUDE.md and GEMINI.md read it through @AGENTS.md and Copilot loads it natively, so appending it again would duplicate it
+    // Only AGENTS.md carries the repository-local guidance: every agent reads it natively, so appending it again would duplicate it
     appendFileToFileIfExists('localAgents.md', 'AGENTS.md');
   }
 
-  // Copy .claude (Claude Code pointers) and CLAUDE.md
+  // Copy .claude (Claude Code pointers)
   if (!isWorkspace) {
     unlinkSafe(path.join(dstDir, '.claude', 'rules', 'testing', 'unit-tests.instructions.md'));
     copyRecursive(useMatterbridgeRules ? '.claude-plugin' : '.claude', '.claude');
@@ -320,14 +320,16 @@ export async function runPackageJsonUpgrade(
         removeDirSafe(path.join(dstDir, '.claude', 'rules', ruleName));
       }
     }
-    copyRecursive('CLAUDE.md', 'CLAUDE.md');
+    // Claude Code reads AGENTS.md natively: remove the legacy pointer file
+    unlinkSafe(path.join(dstDir, 'CLAUDE.md'));
   }
 
-  // Copy .codex (Codex) and .antigravity (Gemini / Antigravity) and GEMINI.md: both read .agents natively, so they need no pointers
+  // Copy .codex (Codex) and .antigravity (Gemini / Antigravity): both read .agents natively, so they need no pointers
   if (!isWorkspace) {
     copyRecursive('.codex', '.codex');
     copyRecursive('.antigravity', '.antigravity');
-    copyRecursive('GEMINI.md', 'GEMINI.md');
+    // Gemini / Antigravity reads AGENTS.md natively: remove the legacy pointer file
+    unlinkSafe(path.join(dstDir, 'GEMINI.md'));
   }
 
   // Copy .devcontainer
@@ -347,6 +349,8 @@ export async function runPackageJsonUpgrade(
     unlinkSafe(path.join(dstDir, '.github', 'instructions', 'testing', 'unit-tests.instructions.md'));
     if (useMatterbridgeRules) copyRecursive('.github-plugin', '.github');
     else copyRecursive('.github', '.github');
+    // Every agent reads AGENTS.md natively: remove the legacy Copilot pointer file
+    unlinkSafe(path.join(dstDir, '.github', 'copilot-instructions.md'));
     unlinkSafe(path.join(dstDir, '.github', 'agents', 'matterbridge.agent.md'));
     if (!useMatterbridgeRules) {
       for (const ruleName of matterbridgeRules) {

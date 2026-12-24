@@ -75,6 +75,9 @@ describe('upgrade plugin package', () => {
     );
     await writeFixture('LICENSE', 'fixture license\n');
     await writeFixture('localAgents.md', '## Repository specific instructions\n');
+    await writeFixture('CLAUDE.md', 'obsolete pointer\n');
+    await writeFixture('GEMINI.md', 'obsolete pointer\n');
+    await writeFixture('.github/copilot-instructions.md', 'obsolete pointer\n');
     await writeFixture('.github/agents/matterbridge.agent.md', 'obsolete\n');
     await writeFixture('README.md', 'yellow-button.png src="matterbridge.svg"\n');
     await writeFixture('CHANGELOG.md', 'yellow-button.png build-matterbridge-plugin.yml\n');
@@ -112,13 +115,10 @@ describe('upgrade plugin package', () => {
       devDependencies: Record<string, string>;
       scripts: Record<string, string>;
     };
-    const [readme, changelog, agents, claude, gemini, copilot] = await Promise.all([
+    const [readme, changelog, agents] = await Promise.all([
       readFile(path.join(rootDir, 'README.md'), 'utf8'),
       readFile(path.join(rootDir, 'CHANGELOG.md'), 'utf8'),
       readFile(path.join(rootDir, 'AGENTS.md'), 'utf8'),
-      readFile(path.join(rootDir, 'CLAUDE.md'), 'utf8'),
-      readFile(path.join(rootDir, 'GEMINI.md'), 'utf8'),
-      readFile(path.join(rootDir, '.github/copilot-instructions.md'), 'utf8'),
     ]);
 
     expect(packageJson.devDependencies).toEqual({ keep: '1.0.0' });
@@ -137,11 +137,8 @@ describe('upgrade plugin package', () => {
     expect(agents).toContain('.agents/rules/chip-tests.instructions.md');
     expect(await readFile(path.join(rootDir, 'SHARED-AGENTS.md'), 'utf8')).toBe(await readFile(new URL('../template/SHARED-AGENTS-PLUGIN.md', import.meta.url), 'utf8'));
     expect(existsSync(path.join(rootDir, 'SHARED-AGENTS-PLUGIN.md'))).toBe(false);
-    // localAgents.md is appended to AGENTS.md only: the other entry points reach it through AGENTS.md, so a second copy would duplicate it
+    // localAgents.md is appended to AGENTS.md only: every agent reads it natively, so a second copy would duplicate it
     expect(agents).toContain('## Repository specific instructions');
-    expect(claude).not.toContain('## Repository specific instructions');
-    expect(gemini).not.toContain('## Repository specific instructions');
-    expect(copilot).not.toContain('## Repository specific instructions');
 
     for (const fileName of [
       '.agents/README.md',
@@ -163,8 +160,6 @@ describe('upgrade plugin package', () => {
       '.github/instructions/testing/testing.instructions.md',
       '.github/skills/verify-agent-context/SKILL.md',
       'AGENTS.md',
-      'CLAUDE.md',
-      'GEMINI.md',
       'jest.config.js',
       'vitest.config.ts',
       'CODE_OF_CONDUCT.md',
@@ -175,7 +170,10 @@ describe('upgrade plugin package', () => {
       '.devcontainer/devcontainer.json',
       '.devcontainer/postCreateCommand.sh',
       '.devcontainer/postStartCommand.sh',
+      '.github/copilot-instructions.md',
       '.github/agents/matterbridge.agent.md',
+      'CLAUDE.md',
+      'GEMINI.md',
       'yellow-button.png',
       'bmc-button.svg',
       'matterbridge.svg',

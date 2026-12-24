@@ -88,7 +88,10 @@ describe('upgrade tool package', () => {
       'yellow-button.png https://matterbridge.io/bmc-button.svg src="matterbridge.svg" build-matterbridge-plugin.yml (https://github.com/eslint/eslint)\n',
     );
     await writeFixture('.agents/testing.md', 'obsolete\n');
+    await writeFixture('CLAUDE.md', 'obsolete pointer\n');
+    await writeFixture('GEMINI.md', 'obsolete pointer\n');
     await writeFixture('.claude/rules/testing/unit-tests.instructions.md', 'obsolete\n');
+    await writeFixture('.github/copilot-instructions.md', 'obsolete pointer\n');
     await writeFixture('.github/instructions/testing/unit-tests.instructions.md', 'obsolete\n');
     await writeFixture('.github/agents/matterbridge.agent.md', 'obsolete\n');
     await writeFixture('.devcontainer/devcontainer.json', 'obsolete\n');
@@ -178,8 +181,6 @@ describe('upgrade tool package', () => {
       '.github/instructions/testing/testing.instructions.md',
       '.github/skills/verify-agent-context/SKILL.md',
       'AGENTS.md',
-      'CLAUDE.md',
-      'GEMINI.md',
       '.vscode/settings.json',
       'scripts/clean.mjs',
       'jest.config.js',
@@ -200,7 +201,10 @@ describe('upgrade tool package', () => {
     }
     for (const fileName of [
       '.agents/testing.md',
+      'CLAUDE.md',
+      'GEMINI.md',
       '.claude/rules/testing/unit-tests.instructions.md',
+      '.github/copilot-instructions.md',
       '.github/instructions/testing/unit-tests.instructions.md',
       '.agents/rules/matterbridge.instructions.md',
       '.agents/rules/plugin-frontend.instructions.md',

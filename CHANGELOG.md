@@ -26,6 +26,7 @@ If you like this project and find it useful, please consider giving it a star on
 
 ### Changed
 
+- [template]: Remove `CLAUDE.md`, `GEMINI.md` and `.github/copilot-instructions.md`: every agent now reads `AGENTS.md` natively, the template docs say so, and `--upgrade` deletes the legacy files.
 - [agents]: Update `.agents/rules/testing.instructions.md`, `.claude/rules/testing/testing.instructions.md` and `.github/instructions/testing/testing.instructions.md` to v.1.0.9.
 - [agents]: Update `.claude/settings.json` to v.1.0.13.
 - [codex]: Update `.codex/config.toml` to v.1.0.10.
