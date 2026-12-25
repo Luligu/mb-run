@@ -31,6 +31,16 @@ If you like this project and find it useful, please consider giving it a star on
 - [agents]: Update `.claude/settings.json` to v.1.0.13.
 - [codex]: Update `.codex/config.toml` to v.1.0.10.
 - [vscode]: Update `.vscode/settings.json` to v.1.0.23.
+- [package]: Bump `javascript-obfuscator` to v.5.12.2.
+- [package]: Bump `oxfmt` to v.0.84.0.
+- [package]: Bump `oxlint` to v.1.99.0.
+- [agents]: Update `.agents/README.md` to v.1.0.8.
+- [config]: Update `.github/agents/matterbridge-no-delegate.agent.md` to v.1.0.1.
+- [config]: Update `.github/agents/matterbridge-orchestrator.agent.md` to v.1.0.2.
+- [vscode]: Update `.vscode/extensions.json` to v.1.0.6.
+- [agents]: Remove `CLAUDE.md`.
+- [agents]: Remove `GEMINI.md`.
+- [config]: Update `SHARED-AGENTS.md` to v.1.0.2.
 
 ### Fixed
 
