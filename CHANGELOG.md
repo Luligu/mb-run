@@ -1,7 +1,7 @@
 # <img src="https://matterbridge.io/assets/matterbridge.svg" alt="Matterbridge Logo" width="64px" height="64px">&nbsp;&nbsp;&nbsp;Matterbridge command line executor
 
 [![npm version](https://img.shields.io/npm/v/mb-run.svg)](https://www.npmjs.com/package/mb-run)
-[![npm downloads](https://img.shields.io/npm/dt/mb-run.svg)](https://www.npmjs.com/package/mb-run)
+[![npm downloads](https://img.shields.io/endpoint?url=https://gist.githubusercontent.com/Luligu/b21088ab9c9f2b119b42c33f0fef218d/raw/npm-mb-run.json)](https://www.npmjs.com/package/mb-run)
 ![Node.js CI](https://github.com/Luligu/mb-run/actions/workflows/build.yml/badge.svg)
 ![CodeQL](https://github.com/Luligu/mb-run/actions/workflows/codeql.yml/badge.svg)
 [![codecov](https://codecov.io/gh/Luligu/mb-run/branch/main/graph/badge.svg)](https://codecov.io/gh/Luligu/mb-run)
