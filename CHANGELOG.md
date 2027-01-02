@@ -27,14 +27,14 @@ If you like this project and find it useful, please consider giving it a star on
 ### Changed
 
 - [template]: Remove `CLAUDE.md`, `GEMINI.md` and `.github/copilot-instructions.md`: every agent now reads `AGENTS.md` natively, the template docs say so, and `--upgrade` deletes the legacy files.
-- [template]: Update `.claude/settings.json` to v.1.0.14: set `allowUnsandboxedCommands` and allow `api.npmjs.org`.
+- [agents]: Update `.claude/settings.json` to v.1.0.14.
 - [agents]: Update `.agents/rules/testing.instructions.md`, `.claude/rules/testing/testing.instructions.md` and `.github/instructions/testing/testing.instructions.md` to v.1.0.9.
 - [agents]: Update `.claude/settings.json` to v.1.0.13.
 - [codex]: Update `.codex/config.toml` to v.1.0.10.
 - [vscode]: Update `.vscode/settings.json` to v.1.0.23.
-- [package]: Bump `javascript-obfuscator` to v.5.12.2.
-- [package]: Bump `oxfmt` to v.0.84.0.
-- [package]: Bump `oxlint` to v.1.99.0.
+- [package]: Bump `javascript-obfuscator` to v.5.12.6.
+- [package]: Bump `oxfmt` to v.0.85.0.
+- [package]: Bump `oxlint` to v.1.100.0.
 - [agents]: Update `.agents/README.md` to v.1.0.8.
 - [config]: Update `.github/agents/matterbridge-no-delegate.agent.md` to v.1.0.1.
 - [config]: Update `.github/agents/matterbridge-orchestrator.agent.md` to v.1.0.2.
@@ -42,6 +42,7 @@ If you like this project and find it useful, please consider giving it a star on
 - [agents]: Remove `CLAUDE.md`.
 - [agents]: Remove `GEMINI.md`.
 - [config]: Update `SHARED-AGENTS.md` to v.1.0.2.
+- [config]: Update `bunfig.toml` to v.1.0.3.
 
 ### Fixed
 
